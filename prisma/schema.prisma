@@ -12,11 +12,13 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
+model Subscription {
   id       String @id @default(auto()) @map("_id") @db.ObjectId
   email    String 
   name     String
   age      String
   category String
   status   String
+
+   @@map("User")
 }

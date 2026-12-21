@@ -9,7 +9,7 @@ app.use(express.json());
 app.use(cors());
 
 app.post("/subscriptions", async (req, res) => {
-    const subscription = await prisma.user.create({
+    const subscription = await prisma.subscription.create({
         data: {
             name: req.body.serviceName,
             email: req.body.accountEmail,
@@ -23,7 +23,7 @@ app.post("/subscriptions", async (req, res) => {
 });
 
 app.get("/subscriptions", async (req, res) => {
-    const subscriptions = await prisma.user.findMany();
+    const subscriptions = await prisma.subscription.findMany();
 
     const formattedSubscriptions = subscriptions.map((subscription) => ({
         id: subscription.id,
@@ -38,7 +38,7 @@ app.get("/subscriptions", async (req, res) => {
 });
 
 app.put("/subscriptions/:id", async (req, res) => {
-    const subscription = await prisma.user.update({
+    const subscription = await prisma.subscription.update({
         where: {
             id: req.params.id
         },
@@ -55,7 +55,7 @@ app.put("/subscriptions/:id", async (req, res) => {
 });
 
 app.delete("/subscriptions/:id", async (req, res) => {
-    await prisma.user.delete({
+    await prisma.subscription.delete({
         where: {
             id: req.params.id
         }
