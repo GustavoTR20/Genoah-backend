@@ -1,12 +1,66 @@
 import express from "express";
 import cors from "cors";
 import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcrypt";
 
 const prisma = new PrismaClient();
 const app = express();
 
 app.use(express.json());
 app.use(cors());
+
+app.post("/register", async (req, res) => {
+    try {
+        const { name, email, password } = req.body ?? {}
+
+        if (
+            typeof name !== "string" ||
+            typeof email !== "string" ||
+            typeof password !== "string" ||
+            !name.trim() ||
+            name.trim().length > 100
+        ) {
+            return res.status(400).json({ message: "Invalid registration data" })
+        }
+
+        const normalizedEmail = email.trim().toLowerCase()
+
+        if (
+            normalizedEmail.length > 254 ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+        ) {
+            return res.status(400).json({ message: "Invalid email" })
+        }
+
+        if ([...password].length < 15 || Buffer.byteLength(password) > 72) {
+            return res.status(400).json({ message: "Invalid password length" })
+        }
+
+        const passwordHash = await bcrypt.hash(password, 12)
+
+        const user = await prisma.user.create({
+            data: {
+                name: name.trim(),
+                email: normalizedEmail,
+                passwordHash
+            },
+            select: {
+                id: true,
+                name: true,
+                email: true
+            }
+        })
+
+        res.status(201).json(user)
+
+    } catch (error) {
+        if (error.code === "P2002") {
+            return res.status(409).json({ message: "Email already registered" })
+        }
+
+        res.status(500).json({ message: "Registration failed" })
+    }
+})
 
 app.post("/subscriptions", async (req, res) => {
     const subscription = await prisma.subscription.create({
@@ -67,5 +121,5 @@ app.delete("/subscriptions/:id", async (req, res) => {
 const PORT = process.env.PORT || 3000
 
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`)
+    console.log(`Server is running on port ${PORT}`)
 })
