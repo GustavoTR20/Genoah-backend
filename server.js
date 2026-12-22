@@ -4,6 +4,7 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
 import "dotenv/config";
 import jwt from "jsonwebtoken";
+import authenticate from "./middleware/auth.js";
 
 const prisma = new PrismaClient();
 const app = express();
@@ -108,6 +109,8 @@ app.post("/login", async (req, res) => {
     }
 })
 
+app.use("/subscriptions", authenticate)
+
 app.post("/subscriptions", async (req, res) => {
     const subscription = await prisma.subscription.create({
         data: {
@@ -115,7 +118,8 @@ app.post("/subscriptions", async (req, res) => {
             email: req.body.accountEmail,
             age: req.body.monthlyPrice,
             category: req.body.category,
-            status: req.body.status
+            status: req.body.status,
+            userId: req.userId
         }
     });
 
@@ -123,7 +127,11 @@ app.post("/subscriptions", async (req, res) => {
 });
 
 app.get("/subscriptions", async (req, res) => {
-    const subscriptions = await prisma.subscription.findMany();
+    const subscriptions = await prisma.subscription.findMany({
+    where: {
+        userId: req.userId
+    }
+});
 
     const formattedSubscriptions = subscriptions.map((subscription) => ({
         id: subscription.id,
@@ -140,7 +148,8 @@ app.get("/subscriptions", async (req, res) => {
 app.put("/subscriptions/:id", async (req, res) => {
     const subscription = await prisma.subscription.update({
         where: {
-            id: req.params.id
+            id: req.params.id,
+            userId: req.userId
         },
         data: {
             name: req.body.serviceName,
@@ -157,12 +166,29 @@ app.put("/subscriptions/:id", async (req, res) => {
 app.delete("/subscriptions/:id", async (req, res) => {
     await prisma.subscription.delete({
         where: {
-            id: req.params.id
+            id: req.params.id,
+            userId: req.userId
         }
     });
 
     res.status(200).json({ message: "Subscription deleted successfully!" });
 });
+
+app.use((error, req, res, next) => {
+    if (res.headersSent) {
+        return next(error)
+    }
+
+    if (error.code === "P2025") {
+        return res.status(404).json({
+            message: "Subscription not found"
+        })
+    }
+
+    res.status(500).json({
+        message: "Internal server error"
+    })
+})
 
 const PORT = process.env.PORT || 3000
 
