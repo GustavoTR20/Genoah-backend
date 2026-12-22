@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
+import "dotenv/config";
+import jwt from "jsonwebtoken";
 
 const prisma = new PrismaClient();
 const app = express();
@@ -59,6 +61,50 @@ app.post("/register", async (req, res) => {
         }
 
         res.status(500).json({ message: "Registration failed" })
+    }
+})
+
+app.post("/login", async (req, res) => {
+    try {
+        const { email, password } = req.body ?? {}
+
+        if (
+            typeof email !== "string" ||
+            typeof password !== "string" ||
+            !email.trim() ||
+            !password ||
+            Buffer.byteLength(password) > 72
+        ) {
+            return res.status(400).json({ message: "Invalid login data" })
+        }
+
+        const user = await prisma.user.findUnique({
+            where: {
+                email: email.trim().toLowerCase()
+            }
+        })
+
+        if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+            return res.status(401).json({ message: "Invalid email or password" })
+        }
+
+        const token = jwt.sign(
+            { sub: user.id },
+            process.env.JWT_SECRET,
+            { algorithm: "HS256", expiresIn: "1h" }
+        )
+
+        res.status(200).json({
+            token,
+            user: {
+                id: user.id,
+                name: user.name,
+                email: user.email
+            }
+        })
+
+    } catch (error) {
+        res.status(500).json({ message: "Login failed" })
     }
 })
 
