@@ -39,7 +39,7 @@ app.post("/register", async (req, res) => {
             })
         }
 
-        if ([...password].length < 15 || Buffer.byteLength(password) > 72) {
+        if ([...password].length < 6 || Buffer.byteLength(password) > 72) {
             return res.status(400).json({
                 message: "Invalid password length"
             })
