@@ -6,18 +6,26 @@
 
 GENOAH Backend is a REST API developed using Node.js, Express and Prisma ORM.
 
-The API is responsible for managing subscription data, handling CRUD operations and connecting the frontend application to a MongoDB Atlas database.
+The API is responsible for handling user authentication, managing individual subscription data, performing CRUD operations and connecting the frontend application to a MongoDB Atlas database.
 
 ---
 
 ## Features
 
+- User registration and login
+- JWT authentication
+- Password hashing using Bcrypt
+- Protected API routes
+- Individual subscription management
 - Create new subscriptions
-- Get all subscriptions
+- Get user subscriptions
 - Update existing subscriptions
 - Delete subscriptions
 - Store subscription category and status
-- Allow repeated account emails
+- Allow repeated subscription account emails
+- Monthly and yearly billing cycles
+- Custom subscription duration
+- Upcoming payment dates
 - REST API architecture
 - MongoDB Atlas database integration
 - Prisma ORM database management
@@ -33,7 +41,10 @@ The API is responsible for managing subscription data, handling CRUD operations 
 - Prisma ORM
 - MongoDB Atlas
 - REST API
+- JWT
+- Bcrypt
 - CORS
+- Dotenv
 
 ### Frontend Connection
 - React
@@ -42,12 +53,14 @@ The API is responsible for managing subscription data, handling CRUD operations 
 - CSS3
 - Axios
 - React Hooks
+- Recharts
 - Component-Based Architecture
 
 ### Tools & Version Control
 - Git
 - GitHub
 - VS Code
+- Render
 
 ---
 
@@ -55,27 +68,26 @@ The API is responsible for managing subscription data, handling CRUD operations 
 
 This backend was developed based on a previous CRUD API originally created by me as part of my full stack development learning process.
 
-The API was redesigned and expanded to support a subscription management system, replacing the original user registration structure with subscription-related data.
+The API was redesigned and expanded to support a subscription management system with user authentication and individual subscription management.
 
 The backend was built using Node.js, Express and Prisma ORM, connected to MongoDB Atlas as the database service.
 
 It is connected to a separate React frontend application, which consumes the API using Axios to create, read, update and delete subscription records.
 
-During development, the API routes, database schema and server structure were adapted to support subscription fields such as service name, monthly price, account email, category and status.
+During development, the API routes, database schema and server structure were adapted to support user accounts, authentication, subscription billing cycles, payment dates and subscription duration.
 
 ---
 
 ## Project Structure
 
 ```bash
-API/
+Genoah-backend/
+│
+├── middleware/
+│   └── auth.js
 │
 ├── prisma/
 │   └── schema.prisma
-│
-├── generated/
-│
-├── node_modules/
 │
 ├── README.md
 ├── .env
@@ -85,6 +97,21 @@ API/
 ├── prisma.config.ts
 └── server.js
 ```
+
+---
+
+## API Endpoints
+
+| Method | Endpoint | Description | Authentication |
+|--------|----------|-------------|----------------|
+| POST | /register | Create a user account | No |
+| POST | /login | Authenticate a user | No |
+| GET | /subscriptions | Get user subscriptions | Yes |
+| POST | /subscriptions | Create a subscription | Yes |
+| PUT | /subscriptions/:id | Update a subscription | Yes |
+| DELETE | /subscriptions/:id | Delete a subscription | Yes |
+
+Protected routes require a valid JWT in the Authorization header.
 
 ---
 
@@ -102,9 +129,17 @@ https://github.com/GustavoTR20/Genoah-frontend
 
 ## Live Website
 
-The backend API is deployed and can be accessed at:
+Frontend:
 
 https://genoah-frontend.onrender.com/
+
+Backend API:
+
+https://genoah-backend.onrender.com/
+
+Both services are deployed on Render.
+
+The application is intended for portfolio demonstration purposes and should only be used with fictional data.
 
 ---
 
@@ -116,10 +151,10 @@ https://genoah-frontend.onrender.com/
 git clone https://github.com/GustavoTR20/Genoah-backend.git
 ```
 
-2. Navigate to the API folder:
+2. Navigate to the project folder:
 
 ```bash
-cd API
+cd Genoah-backend
 ```
 
 3. Install dependencies:
@@ -128,19 +163,27 @@ cd API
 npm install
 ```
 
-4. Create a `.env` file and add your MongoDB connection string:
+4. Create a `.env` file with the following environment variables:
 
 ```env
 DATABASE_URL="your_mongodb_connection_string"
+JWT_SECRET="your_generated_secret"
+PORT=3000
 ```
 
-5. Generate Prisma client:
+Generate a private JWT secret using:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+5. Generate Prisma Client:
 
 ```bash
 npx prisma generate
 ```
 
-6. Push the Prisma schema to the database:
+6. For a new, dedicated development database, initialize the Prisma schema:
 
 ```bash
 npx prisma db push
@@ -149,7 +192,7 @@ npx prisma db push
 7. Start the backend server:
 
 ```bash
-npm run dev
+node server.js
 ```
 
 8. The API will run on:
@@ -157,3 +200,14 @@ npm run dev
 ```txt
 http://localhost:3000
 ```
+
+---
+
+## Known Limitations
+
+The project currently uses Prisma ORM 6.19.3 for MongoDB compatibility.
+
+Some transitive dependency vulnerabilities remain unresolved.
+A dependency upgrade is planned for future maintenance.
+
+The application is not intended for production use.
